@@ -24,7 +24,7 @@ jobs:
             openharpe/openharpe.ino > /tmp/variante.cpp
           avr-g++ -mmcu=attiny85 -DF_CPU=8000000UL -Os -std=gnu++11 -Wall -Wextra -Werror \
             -x c++ /tmp/variante.cpp tools/main_shim.cpp -o variante.elf
-          avr-size -C --mcu=attiny85 openharpe.elf variante.elf
+          avr-size --format=avr --mcu=attiny85 openharpe.elf variante.elf
           avr-objcopy -O ihex openharpe.elf openharpe.hex
       - uses: actions/upload-artifact@v4
         with:
