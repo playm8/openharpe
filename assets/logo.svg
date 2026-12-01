@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 140" width="600" height="140" role="img" aria-labelledby="t">
+  <title id="t">OpenHarpe — un projet Bee Pollen</title>
+  <!-- Alvéole -->
+  <g transform="translate(70 70)">
+    <polygon points="0,-60 52,-30 52,30 0,60 -52,30 -52,-30" fill="#FFF8E7" stroke="#C8941A" stroke-width="7" stroke-linejoin="round"/>
+    <!-- cadre de la harpe -->
+    <line x1="-30" y1="-30" x2="30" y2="-30" stroke="#5C3D1E" stroke-width="5" stroke-linecap="round"/>
+    <line x1="-30" y1="30" x2="30" y2="30" stroke="#5C3D1E" stroke-width="5" stroke-linecap="round"/>
+    <!-- fils (alternés : 2 pôles) -->
+    <g stroke-width="2.6" stroke-linecap="round">
+      <line x1="-22" y1="-30" x2="-22" y2="30" stroke="#C8941A"/>
+      <line x1="-11" y1="-30" x2="-11" y2="30" stroke="#5C3D1E"/>
+      <line x1="0"   y1="-30" x2="0"   y2="30" stroke="#C8941A"/>
+      <line x1="11"  y1="-30" x2="11"  y2="30" stroke="#5C3D1E"/>
+      <line x1="22"  y1="-30" x2="22"  y2="30" stroke="#C8941A"/>
+    </g>
+    <!-- étincelle -->
+    <polygon points="4,-14 -9,4 -1,4 -5,18 9,-2 1,-2" fill="#C8941A" stroke="#5C3D1E" stroke-width="1.6" stroke-linejoin="round"/>
+  </g>
+  <!-- Logotype -->
+  <text x="140" y="78" font-family="Lexend, 'Lexend Deca', Arial, sans-serif" font-size="56" font-weight="700" fill="#5C3D1E">Open<tspan fill="#C8941A">Harpe</tspan></text>
+  <text x="142" y="110" font-family="Lexend, Arial, sans-serif" font-size="18" fill="#5C3D1E" letter-spacing="1">un projet libre Bee Pollen · beepollen.fr</text>
+</svg>

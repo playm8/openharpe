@@ -1,0 +1,32 @@
+# OpenHarpe — vérifie que le firmware compile et tient dans l'ATtiny85 à chaque modification
+name: Firmware ATtiny85
+
+on:
+  push:
+    paths: ["firmware/**", ".github/workflows/firmware.yml"]
+  pull_request:
+    paths: ["firmware/**", ".github/workflows/firmware.yml"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer avr-gcc
+        run: sudo apt-get update && sudo apt-get install -y gcc-avr avr-libc binutils-avr
+      - name: Compiler (mode continu + mode salves)
+        run: |
+          set -e
+          cd firmware
+          avr-g++ -mmcu=attiny85 -DF_CPU=8000000UL -Os -std=gnu++11 -Wall -Wextra -Werror \
+            -x c++ openharpe/openharpe.ino tools/main_shim.cpp -o openharpe.elf
+          sed 's/#define BOOST_MODE_PULSED     0/#define BOOST_MODE_PULSED     1/; s/#define RUN_MAX_MIN           0/#define RUN_MAX_MIN           50/' \
+            openharpe/openharpe.ino > /tmp/variante.cpp
+          avr-g++ -mmcu=attiny85 -DF_CPU=8000000UL -Os -std=gnu++11 -Wall -Wextra -Werror \
+            -x c++ /tmp/variante.cpp tools/main_shim.cpp -o variante.elf
+          avr-size -C --mcu=attiny85 openharpe.elf variante.elf
+          avr-objcopy -O ihex openharpe.elf openharpe.hex
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openharpe-firmware-hex
+          path: firmware/openharpe.hex
