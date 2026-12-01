@@ -2,6 +2,7 @@
 name: Firmware ATtiny85
 
 on:
+  workflow_dispatch:          # bouton « Run workflow » dans l'onglet Actions
   push:
     paths: ["firmware/**", ".github/workflows/firmware.yml"]
   pull_request:
