@@ -23,7 +23,7 @@
 C'est un projet de l'association **[Bee Pollen](https://beepollen.fr/openharpe)** (apiculture amateur, biodiversité et transmission, Métropole de Lille). Il est conçu pour que **n'importe quelle association** puisse le fabriquer, le monter, le dépanner et l'améliorer.
 
 <p align="center">
-  <img src="assets/carte_face_avant.png" alt="Carte OpenHarpe v1.0" width="520">
+  <img src="assets/carte_face_avant.png" alt="Carte OpenHarpe v1.1" width="520">
 </p>
 
 ## ✨ En bref
@@ -31,7 +31,7 @@ C'est un projet de l'association **[Bee Pollen](https://beepollen.fr/openharpe)*
 | | |
 |---|---|
 | 🧠 **Électronique** | ATtiny85, carte de 80 × 60 mm **tout traversant** (soudable par un débutant), PCB nu chez JLCPCB |
-| 🛡️ **Sûreté** | Booster **coupé par défaut** (pull-down + cavalier **ARM**), watchdog, PTC 3 A + TVS, la HT ne passe jamais sur la carte |
+| 🛡️ **Sûreté** | Booster **coupé par défaut** (pull-down), bornier **ARM** qui coupe physiquement son alimentation, watchdog, PTC 3 A 30 V + TVS, coupure par température, diagnostic des capteurs. La HT ne passe jamais sur la carte |
 | 🌦️ **Capteurs** | Lumière (LDR) et pluie (YL-83), alimentés **seulement pendant la mesure** pour limiter la corrosion |
 | 📦 **Boîtier** | **Une station étanche unique** imprimée en 3D : carte, alimentation, LDR sous dôme, plaque pluie inclinée à 30° et fenêtres LED. Environ **130 g de PETG (~2,80 €)** |
 | 👀 **État visible** | LED verte « PWR », LED rouge « HT ON », lisibles boîtier fermé |
@@ -41,7 +41,8 @@ C'est un projet de l'association **[Bee Pollen](https://beepollen.fr/openharpe)*
 | Je veux… | Aller à |
 |---|---|
 | **Monter une OpenHarpe** | 👉 [`docs/MONTAGE.md`](docs/MONTAGE.md) : achats, montage, test avant fermeture, entretien |
-| Commander les cartes | [`hardware/pcb/fabrication/OpenHarpe_v1.0_JLCPCB_gerbers.zip`](hardware/pcb/fabrication/) à téléverser sur jlcpcb.com |
+| **L'installer au rucher** | 🛡️ [`docs/INSTALLATION.md`](docs/INSTALLATION.md) : alimentation, check-list terrain, intervention, assurance |
+| Commander les cartes | [`hardware/pcb/fabrication/OpenHarpe_v1.1_JLCPCB_gerbers.zip`](hardware/pcb/fabrication/) à téléverser sur jlcpcb.com |
 | Acheter les composants | [`hardware/pcb/fabrication/OpenHarpe_BOM.csv`](hardware/pcb/fabrication/OpenHarpe_BOM.csv) |
 | Imprimer les boîtiers | [`hardware/boitiers/stl/`](hardware/boitiers/stl/) : 8 pièces, à plat, sans support |
 | Programmer l'ATtiny85 | [`firmware/openharpe/`](firmware/openharpe/) + [`docs/CARTE.md`](docs/CARTE.md#-mise-en-service-progressive) |
@@ -56,6 +57,7 @@ C'est un projet de l'association **[Bee Pollen](https://beepollen.fr/openharpe)*
    ▲      └─ pluie détectée ─► PLUIE ─► SÉCHAGE 10 min ─┘       │
    └──────────────────── nuit confirmée (2 min) ◄───────────────┘
 ```
+Garde-fous supplémentaires : **REPOS** 10 min toutes les 50 min (refroidissement du booster), **FROID** sous 5 °C, **CHAUD** au-dessus de 65 °C, **DEFAUT LDR** si le capteur de lumière reste bloqué sur « jour ».
 
 Au démarrage, la carte est **toujours en NUIT** : la HT ne s'active qu'une fois le jour confirmé. Un ATtiny planté, en reset ou retiré laisse le booster **coupé**.
 
@@ -65,6 +67,7 @@ Au démarrage, la carte est **toujours en NUIT** : la HT ne s'active qu'une fois
 openharpe/
 ├── docs/
 │   ├── MONTAGE.md        ← fiche de montage pour les bénévoles
+│   ├── INSTALLATION.md   ← alimentation, check-list terrain, assurance
 │   └── CARTE.md          ← la carte : brochage, protections, mise en service
 ├── firmware/openharpe/   ← openharpe.ino + .hex précompilé (ATtiny85 @ 8 MHz)
 ├── hardware/
@@ -78,7 +81,7 @@ openharpe/
 
 ## ⚠️ Sécurité
 
-OpenHarpe pilote un équipement **haute tension**. Avant toute intervention : coupe l'alimentation 18 V **et** retire le cavalier **ARM**. Signale la harpe par un panneau, hors de portée des enfants et des animaux. Le projet est fourni **« en l'état », sans garantie** (voir [`LICENCE.md`](LICENCE.md)).
+OpenHarpe pilote un équipement **haute tension**. Avant toute intervention : retire le **fusible 18 V**, **ouvre ARM**, attends 1 minute. Signale la harpe par un panneau, hors de portée des enfants et des animaux, et **dégage le sol** (risque d'incendie sur herbe sèche). Check-list complète dans [`docs/INSTALLATION.md`](docs/INSTALLATION.md). Le projet est fourni **« en l'état », sans garantie** (voir [`LICENCE.md`](LICENCE.md)).
 
 ## 🕰️ Histoire du projet
 

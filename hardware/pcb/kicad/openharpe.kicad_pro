@@ -235,6 +235,10 @@
       },
       {
         "netclass": "Power",
+        "pattern": "BOOST_P"
+      },
+      {
+        "netclass": "Power",
         "pattern": "BOOST_N"
       },
       {

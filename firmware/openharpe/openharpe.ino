@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Loïc & Beepollen (beepollen.fr) — contributeurs OpenHarpe
 /*****************************************************************************
  *  OpenHarpe — contrôleur libre de harpe électrique anti-frelons
- *  Firmware v1.0 (décembre 2026) — un projet Bee Pollen · https://beepollen.fr
- *  Carte : OpenHarpe v1.0 (PCB JLCPCB, tout traversant)
+ *  Firmware v1.1 (décembre 2026) — un projet Bee Pollen · https://beepollen.fr
+ *  Carte : OpenHarpe v1.0 ou v1.1 (PCB JLCPCB, tout traversant)
  *  MCU   : ATtiny85 @ 8 MHz oscillateur interne, BOD 2,7 V
  *
  *  Synthèse de toutes les versions 2024-2025 (ESP32, DHT22, salves, opto,
@@ -17,7 +17,13 @@
  *    - watchdog en mode interruption + reset : réveil 1 s ET reset si blocage ;
  *    - sommeil profond entre deux ticks (consommation MCU ~ quelques µA) ;
  *    - mode continu (par défaut, = ton code du 26/06/25) ou mode salves ;
- *    - limitation optionnelle de durée de fonctionnement (repos booster).
+ *    - repos thermique du booster (50 min de marche / 10 min de repos) ;
+ *  Nouveautés v1.1 (revue de sûreté) :
+ *    - diagnostic capteurs : LDR bloqué sur « jour » plus de 18 h => DÉFAUT
+ *      (booster coupé jusqu'à la prochaine vraie nuit), plaque pluie en
+ *      court-circuit signalée ;
+ *    - température du boîtier par le capteur INTERNE de l'ATtiny (ADC4, aucune
+ *      broche nécessaire) : FROID sous 5 °C, CHAUD au-dessus de 65 °C.
  *
  *  Code 100 % registres + avr-libc : compile avec ATTinyCore (Arduino IDE)
  *  ou avr-gcc seul. Aucune bibliothèque externe.
@@ -25,8 +31,8 @@
  *  ── Brochage (DIP-8) ───────────────────────────────────────────────────
  *   pin 1  PB5  RESET   ← ISP (pull-up 10 k)
  *   pin 2  PB3  ADC3    ← RAIN_AO  sortie analogique module pluie (1k+100nF)
- *   pin 3  PB4  sortie  → BOOST_EN grille MOSFET (via cavalier ARM + 100 Ω,
- *                          pull-down 100 k) — HAUT = booster en marche
+ *   pin 3  PB4  sortie  → BOOST_EN grille MOSFET (100 Ω, pull-down 100 k)
+ *                          HAUT = booster en marche
  *   pin 4  GND
  *   pin 5  PB0  entrée  ← LDR_DO   sortie logique module LDR (1k série) [MOSI]
  *   pin 6  PB1  sortie  → DEBUG_TX série 9600 8N1 (1k série)          [MISO]
@@ -69,8 +75,18 @@
 #define PULSE_OFF_MS          490   // salves : durée OFF
 
 // --- Repos du booster (protection thermique), 0 = désactivé -------------------
-#define RUN_MAX_MIN           0     // ex. 50 : après 50 min de marche...
-#define REST_MIN              10    // ...10 min de repos
+#define RUN_MAX_MIN           50    // après 50 min de marche continue...
+#define REST_MIN              10    // ...10 min de repos (0 / 0 = désactivé)
+
+// --- Température du boîtier (capteur interne ATtiny85, ADC4) -----------------
+#define TEMP_ENABLED          1     // 0 : ignore la température
+#define TEMP_OFFSET_C         0     // étalonnage : (vraie T°) - (T° affichée)
+#define TEMP_MIN_C            5     // en dessous : FROID (givre, frelons inactifs)
+#define TEMP_MAX_C            65    // au-dessus : CHAUD (booster au repos)
+
+// --- Diagnostic capteurs ------------------------------------------------------
+#define LDR_MAX_DAY_H         18    // « jour » continu plus long => LDR en défaut
+#define RAIN_SHORT_BELOW      15    // ADC pluie < 15 => plaque/câble en court-circuit
 
 // --- Debug série (adaptateur USB-TTL : RX sur DEBUG_TX, GND commun) ----------
 #define DEBUG_ENABLED         1
@@ -125,8 +141,8 @@ static void txNum(uint16_t v) {
 #define DBG(s)  txStr(s)
 #define DBGN(v) txNum(v)
 #else
-#define DBG(s)
-#define DBGN(v)
+#define DBG(s)  do { } while (0)
+#define DBGN(v) do { } while (0)
 #endif
 
 /* ===============================  Capteurs  ================================= */
@@ -134,9 +150,11 @@ static void adcInit(void) {
   ADMUX  = RAIN_ADC_MUX;                                  // réf. VCC, ADC3
   DIDR0 |= _BV(ADC3D);                                    // tampon numérique off
 }
-static uint16_t adcRead4(void) {
+static uint16_t adcRead4(uint8_t admux) {
   power_adc_enable();
+  ADMUX  = admux;
   ADCSRA = _BV(ADEN) | _BV(ADPS2) | _BV(ADPS1);           // 8 MHz/64 = 125 kHz
+  if (admux != RAIN_ADC_MUX) _delay_ms(2);                // réf. 1,1 V : stabilisation
   ADCSRA |= _BV(ADSC); while (ADCSRA & _BV(ADSC));        // 1re conversion jetée
   uint16_t sum = 0;
   for (uint8_t i = 0; i < 4; i++) {
@@ -148,7 +166,18 @@ static uint16_t adcRead4(void) {
   return sum >> 2;
 }
 
-typedef struct { uint8_t day; uint16_t rain; } Sample;
+/* Capteur de température interne : réf. 1,1 V, MUX 1111 (ADC4).
+ * Datasheet : ≈ 300 LSB à 25 °C, ≈ 1 LSB/°C. Précision ± 10 °C sans étalonnage
+ * => TEMP_OFFSET_C (comparer « T= » du moniteur série à un thermomètre). */
+#define TEMP_ADMUX (_BV(REFS1) | 0x0F)
+static int8_t readTempC(void) {
+  int16_t t = (int16_t)adcRead4(TEMP_ADMUX) - 275 + TEMP_OFFSET_C;
+  if (t < -40) t = -40;
+  if (t > 125) t = 125;
+  return (int8_t)t;
+}
+
+typedef struct { uint8_t day; uint16_t rain; int8_t temp; } Sample;
 
 static Sample readSensors(void) {
   Sample s;
@@ -156,8 +185,9 @@ static Sample readSensors(void) {
   for (uint8_t i = 0; i < SENSOR_WARMUP_MS / 10; i++) { _delay_ms(10); wdt_reset(); }
   uint8_t ldr = (PINB & _BV(PIN_LDR)) ? 1 : 0;
   s.day  = LDR_DAY_IS_LOW ? !ldr : ldr;
-  s.rain = adcRead4();
+  s.rain = adcRead4(RAIN_ADC_MUX);
   PORTB &= ~_BV(PIN_SENS_PWR);                            // capteurs OFF
+  s.temp = readTempC();
   return s;
 }
 
@@ -183,8 +213,9 @@ static void sleepUntilTick(void) {
 }
 
 /* ==============================  Logique harpe  ============================ */
-enum State : uint8_t { ST_NIGHT, ST_RUN, ST_RAIN, ST_DRYING, ST_REST };
-static const char *const STATE_NAME[] = { "NUIT", "MARCHE", "PLUIE", "SECHAGE", "REPOS" };
+enum State : uint8_t { ST_NIGHT, ST_RUN, ST_RAIN, ST_DRYING, ST_REST, ST_COLD, ST_HOT, ST_FAULT };
+static const char *const STATE_NAME[] = { "NUIT", "MARCHE", "PLUIE", "SECHAGE", "REPOS",
+                                          "FROID", "CHAUD", "DEFAUT LDR" };
 
 static uint8_t  isDay       = 0;      // jour confirmé (débuté en NUIT = sûr)
 static uint16_t dayRunS     = 0;      // durée de jour (ou nuit) continue
@@ -195,9 +226,15 @@ static uint16_t dryingS     = 0;
 static uint16_t runS        = 0;      // temps de marche (repos thermique)
 #endif
 static uint16_t restS       = 0;
+static uint16_t dayLenS     = 0;      // secondes du « jour » en cours (< 60)
+static uint16_t dayLenMin   = 0;      // minutes du « jour » en cours
+static uint8_t  ldrFault    = 0;      // LDR bloqué sur « jour »
+static uint8_t  rainShort   = 0;      // plaque pluie en court-circuit
+static uint8_t  isCold      = 0;
+static uint8_t  isHot       = 0;
 static uint8_t  state       = ST_NIGHT;
 static uint8_t  sampleCnt   = 0;
-static Sample   last        = {0, 1023};
+static Sample   last        = {0, 1023, 20};
 
 static void evaluate(void) {
   /* --- Jour/nuit avec anti-rebond asymétrique --- */
@@ -207,6 +244,26 @@ static void evaluate(void) {
       isDay = last.day; dayRunS = 0;
     }
   } else dayRunS = 0;
+
+  /* --- Diagnostic LDR : un « jour » de plus de LDR_MAX_DAY_H est impossible.
+   *     Défaut verrouillé jusqu'à la prochaine nuit réellement vue. --- */
+  if (isDay) {
+    dayLenS += SAMPLE_PERIOD_S;
+    if (dayLenS >= 60) { dayLenS -= 60; if (dayLenMin < 0xFFFF) dayLenMin++; }
+    if (dayLenMin >= (uint16_t)LDR_MAX_DAY_H * 60U) ldrFault = 1;
+  } else { dayLenS = 0; dayLenMin = 0; ldrFault = 0; }
+
+  /* --- Diagnostic pluie : 0 V franc = plaque ou câble en court-circuit.
+   *     Côté sûr : la valeur basse est déjà vue comme PLUIE (booster coupé). --- */
+  rainShort = (last.rain < RAIN_SHORT_BELOW);
+
+  /* --- Température avec hystérésis (2 °C froid, 10 °C chaud) --- */
+#if TEMP_ENABLED
+  if (last.temp < TEMP_MIN_C) isCold = 1;
+  else if (last.temp >= TEMP_MIN_C + 2) isCold = 0;
+  if (last.temp > TEMP_MAX_C) isHot = 1;
+  else if (last.temp <= TEMP_MAX_C - 10) isHot = 0;
+#endif
 
   /* --- Pluie avec hystérésis sur le minimum vu --- */
 #if RAIN_ENABLED
@@ -230,8 +287,11 @@ static void evaluate(void) {
 
   /* --- Décision (ordre = priorité de sûreté) --- */
   if (!isDay)            state = ST_NIGHT;
+  else if (ldrFault)     state = ST_FAULT;
   else if (isRaining)    state = ST_RAIN;
   else if (dryingS)      state = ST_DRYING;
+  else if (isHot)        state = ST_HOT;
+  else if (isCold)       state = ST_COLD;
   else if (restS)        state = ST_REST;
   else                   state = ST_RUN;
 
@@ -247,7 +307,11 @@ static void report(void) {
   DBG("Lum="); DBG(last.day ? "jour" : "nuit");
   DBG(" Pluie="); DBGN(last.rain);
   DBG(isRaining ? "(mouille)" : "(sec)");
+  if (rainShort) DBG("(COURT-CIRCUIT?)");
+  DBG(" T="); if (last.temp < 0) { DBG("-"); DBGN((uint16_t)(-last.temp)); } else DBGN((uint16_t)last.temp);
+  DBG("C");
   if (dryingS) { DBG(" sechage="); DBGN(dryingS); DBG("s"); }
+  if (restS)   { DBG(" repos=");   DBGN(restS);   DBG("s"); }
   DBG(" => "); DBG(STATE_NAME[state]);
   DBG("\r\n");
 }
@@ -265,7 +329,7 @@ void setup(void) {
   power_timer1_disable();
   adcInit();
 
-  DBG("\r\n== OpenHarpe v1.0 - beepollen.fr ==  reset: ");
+  DBG("\r\n== OpenHarpe v1.1 - beepollen.fr ==  reset: ");
   if (g_resetCause & _BV(WDRF))  DBG("WATCHDOG ");
   if (g_resetCause & _BV(BORF))  DBG("BROWN-OUT ");
   if (g_resetCause & _BV(EXTRF)) DBG("EXTERNE ");

@@ -61,8 +61,8 @@ for i, net in enumerate(["+3V9", "GND", "VCC", "VIN"]):
 
 # Cartouches de texte
 NOTES = [
- (25.4, 50.8, "1 - ALIMENTATION 3,9 V (LM2596 externe) : PTC 3 A + TVS 6,8 V = protection inversion/surtension"),
- (25.4, 139.7, "2 - COMMANDE BOOSTER : MOSFET bas de pont, coupe par defaut (R3 100k), cavalier ARM, roue libre D3"),
+ (25.4, 50.8, "1 - ALIMENTATION 3,9 V (LM2596 externe) : PTC 3 A 30 V + TVS 6,8 V = protection inversion/surtension. Fusible 2 A sur le 18 V hors carte"),
+ (25.4, 139.7, "2 - COMMANDE BOOSTER : MOSFET bas de pont, coupe par defaut (R3 100k), bornier ARM J7 dans le + du booster (ouvert = booster non alimente), roue libre D3"),
  (228.6, 50.8, "3 - MICROCONTROLEUR : ATtiny85 isole par D2 + C2 (anti-reset au demarrage du booster), BOD 2,7 V"),
  (228.6, 165.1, "4 - CAPTEURS : modules LM393 alimentes par PB2 uniquement pendant la mesure (anti-corrosion)"),
  (25.4, 238.76, "PB0=LDR  PB1=TX debug  PB2=alim capteurs  PB3=pluie (ADC3)  PB4=booster (hors ISP)  PB5=RESET"),
@@ -74,7 +74,7 @@ for x, y, t in NOTES:
 sch = [S("kicad_sch"), [S("version"), 20230121], [S("generator"), S("eeschema")], [S("uuid"), ROOT],
        [S("paper"), "A3"],
        [S("title_block"), [S("title"), "OpenHarpe - controleur de harpe anti-frelons (ATtiny85)"],
-        [S("date"), "2026-12-01"], [S("rev"), "1.0"], [S("company"), "Bee Pollen - beepollen.fr - CERN-OHL-S-2.0"],
+        [S("date"), "2026-12-08"], [S("rev"), "1.1"], [S("company"), "Bee Pollen - beepollen.fr - CERN-OHL-S-2.0"],
         [S("comment"), 1, "Carte tout traversant, PCB nu JLCPCB 80 x 60 mm, 2 couches"],
         [S("comment"), 2, "Firmware : firmware/openharpe"]],
        [S("lib_symbols")] + list(libs.values())] + items + \

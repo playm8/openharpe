@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: CERN-OHL-S-2.0
 // Copyright (C) 2026 Loïc & Beepollen (beepollen.fr) — contributeurs OpenHarpe
 // =====================================================================
-//  OpenHarpe — STATION UNIQUE « ÉCO » v1.0 — Bee Pollen (beepollen.fr)
+//  OpenHarpe — STATION UNIQUE « ÉCO » v1.1 — Bee Pollen (beepollen.fr)
 //  Un seul boîtier : carte + LM2596 + module pluie + module LDR.
 //  Sur le couvercle : plaque pluie inclinée 30° + dôme LDR + 2 fenêtres LED.
 //  part = "base" | "couvercle" | "capot" | "transparent" | "joint" | "assemblage"
 //  Impression : tout à plat, SANS support. PETG/ASA, 3 parois, 15 % gyroïde.
 //  "transparent" (dôme + 2 guides de lumière) : PETG transparent ou naturel.
 //  Étanchéité : cordon de silicone neutre dans la rainure du couvercle.
+//  Condensation (v1.1) : évent respirant M12x1,5 en bas de la face avant
+//  (vent = "M12"), ou simple trou de drainage Ø3 dans le fond (vent = "trou").
 // =====================================================================
 include <commun.scad>
 part = "assemblage";
+vent = "M12";          // "M12" (évent respirant IP68, conseillé) | "trou" | "aucun"
 
 /* ------------ boîtier ------------ */
 t = 2.6; f = 2.2; lid_t = 3.4; r = 5; H_in = 32;
@@ -47,12 +50,16 @@ function slope_pt(s) = [wx0 + s*cos(slope), lid_t + h0 + s*sin(slope)];
 /* ------------ module pluie LM393 (dans la base) ------------ */
 rm_l = 30; rm_w = 16;
 rm_pos = [t + gap_end + 2, t + IY - rm_w - 5.5];
+vent_x = t + gap_end + bay_len - 8;  // devant le LM2596, hors des oreilles de fixation
 
 module base() {
   difference() {
     union() { sealed_base(OX, OY, OZ, t, f, r); floor_ears(OX, OY, [OX*0.2, OX*0.8]); }
     for (y = [t + IY*0.25, t + IY*0.75]) translate([t/2, y, f + gland_z]) teardrop_x(gland_d, t + 2);
     translate([OX/2, OY/2, -0.01]) mirror([1,0,0]) scale([1,1,0.6]) engrave("OpenHarpe - beepollen.fr", 6);
+    // évent : devant le LM2596 (14 mm libres derrière la paroi pour l'écrou)
+    if (vent == "M12")  translate([vent_x, t/2, f + 10.5]) teardrop_y(12.4, t + 2);
+    if (vent == "trou") translate([vent_x, t + 4, -1]) cylinder(d = 3, h = f + 2);
   }
   for (h = pcb_holes) translate([pcb2box(h)[0], pcb2box(h)[1], f - 0.01])
     difference() { cylinder(d = 7, h = standoff_h); translate([0,0,1]) cylinder(d = 2.5, h = standoff_h); }

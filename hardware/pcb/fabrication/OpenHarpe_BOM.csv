@@ -1,6 +1,6 @@
 ﻿Qté;Repères;Valeur;Description / référence conseillée;Empreinte
 1;J1;PWR_IN 3V9;Bornier Phoenix MKDS 1,5/2-5,08 (ou équivalent 5,08 mm);TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal
-1;F1;PTC 3A;Bourns MF-RHT300 (PTC 3 A maintien, 16 V);Fuse_Bourns_MF-RHT300
+1;F1;PTC 3A 30V;Bourns MF-R300 (PTC 3 A maintien, 30 V, pas 5,1 mm) - alt. Littelfuse 30R300 / Bel 0ZRB0300;Fuse_Bourns_MF-RHT300
 1;D1;P6KE6.8A;TVS unidirectionnelle 600 W, cathode côté +3V9;D_DO-15_P12.70mm_Horizontal
 1;C1;470uF 16V;Électrolytique 470 µF 16 V Ø8 mm pas 3,5 mm (105 °C, low ESR);CP_Radial_D8.0mm_P3.50mm
 1;LED1;VERT PWR;LED 3 mm verte;LED_D3.0mm
@@ -10,10 +10,10 @@
 1;Q1;IRLB8721PBF;MOSFET N logic-level 30 V 62 A TO-220 (alt. IRLZ44N);TO-220-3_Vertical
 1;R2;100;Résistance 100 Ω 1/4 W;R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
 1;R3;100k;Résistance 100 kΩ 1/4 W (booster coupé par défaut);R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
-1;JP1;ARM;Barrette 2 broches + cavalier : retiré = HT impossible;PinHeader_1x02_P2.54mm_Vertical
-1;LED2;ROUGE BOOST;LED 3 mm rouge : booster alimenté;LED_D3.0mm
+1;J7;ARM;Bornier 5,08 mm dans le + du booster : fil de pont ou interrupteur (>= 5 A). Ouvert = booster physiquement non alimenté;TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal
+1;LED2;ROUGE BOOST;LED 3 mm rouge : commande booster active (reste allumée si Q1 en court-circuit, même ARM ouvert);LED_D3.0mm
 1;D2;1N5817;Schottky 1 A : isole l'ATtiny des creux du booster;D_DO-41_SOD81_P10.16mm_Horizontal
-1;C2;100uF 10V;Électrolytique 100 µF 10 V Ø5 mm pas 2 mm;CP_Radial_D5.0mm_P2.00mm
+1;C2;100uF 16V;Électrolytique 100 µF 16 V Ø5 mm pas 2 mm;CP_Radial_D5.0mm_P2.00mm
 1;C3;100nF;Céramique 100 nF X7R pas 5 mm (découplage ATtiny);C_Disc_D5.0mm_W2.5mm_P5.00mm
 1;U1;ATtiny85-20PU;ATtiny85-20PU DIP-8 + support tulipe 8 broches;DIP-8_W7.62mm_Socket
 1;R1;10k;Résistance 10 kΩ 1/4 W (pull-up RESET);R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
@@ -24,6 +24,11 @@
 1;J4;PLUIE;Bornier 3 pts 5,08 mm : VCC, GND, AO module pluie;TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal
 1;R5;1k;Résistance 1 kΩ 1/4 W (filtre RC);R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal
 1;C4;100nF;Céramique 100 nF (filtre RC entrée ADC);C_Disc_D5.0mm_W2.5mm_P5.00mm
-1;U1 (support);DIP-8;Support tulipe 8 broches (inclus dans la description U1);—
-1;JP1 (cavalier);Cavalier 2,54;Cavalier à pousser pour JP1 ARM;—
+1;C5;100nF;Céramique 100 nF (découplage alimentation capteurs);C_Disc_D5.0mm_W2.5mm_P5.00mm
+1;U1 (support);DIP-8;Support tulipe 8 broches;—
 4;H1-H4;M3;Entretoises M3 + vis (fixation boîtier);—
+1;J7 (pont);Fil 1,5 mm²;Pont dans J7 ARM, OU interrupteur/inverseur à clé >= 5 A monté sur le boîtier;—
+1;HORS CARTE;Fusible 2 A temporisé + porte-fusible;Sur le + 18 V, au plus près de l'alimentation, AVANT le LM2596 (coupure principale);—
+1;HORS CARTE;1N5822;Anti-inversion en série sur le + 18 V (anneau côté LM2596);—
+1;HORS CARTE;Module LM2596;Convertisseur abaisseur réglé à 3,9 V AVANT branchement sur J1;—
+1;HORS CARTE;Résistance HT 5 MOhm >= 5 W >= 10 kV;Décharge de la harpe, entre les 2 sorties HT, côté harpe (ex. HVR80 5M 15 kV);—

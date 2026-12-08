@@ -7,11 +7,14 @@
 //  - 2 sorties HT séparées de 18 mm, buses longues à remplir de silicone,
 //    ailette isolante extérieure + cloison intérieure entre les 2 fils HT.
 //  - Module maintenu par 2 berceaux + colliers (fentes prévues).
-//  Imprimer en PETG ou ASA, 100 % de remplissage conseillé autour des buses HT
+//  Trou de drainage Ø3 dans le fond, côté basse tension (vent = "trou") : évite
+//  que la condensation stagne sous le module HT. Couvrir d'un bout de toile inox.
+//  Imprimer en ASA de préférence (PETG accepté), 100 % de remplissage autour des buses HT
 //  (modificateur dans le slicer) — jamais de PLA conducteur/chargé carbone !
 // =====================================================================
 include <commun.scad>
 part = "assemblage";
+vent = "trou";         // "trou" | "aucun"
 
 mod_d = 25; mod_l = 50;            // mesure ton booster (rectangulaire : utiliser mod_d = sa plus grande section)
 t = 2.4; f = 2.0; lid_t = 3.4; r = 4;   // 1,4 mm au-dessus de la rainure de joint
@@ -37,6 +40,7 @@ module base() {
       translate([0, 0, t + 1]) cylinder(d1 = ht_hole, d2 = ht_hole + 2.5, h = noz_l + 0.02);  // cône à silicone
     }
     translate([OX/2, OY/2, -0.01]) mirror([1,0,0]) scale([1,1,0.6]) engrave("OpenHarpe HT", 5);
+    if (vent == "trou") translate([t + 4, OY/2 + 7, -1]) cylinder(d = 3, h = f + 2);   // drainage côté BT
   }
   // berceaux + fentes pour colliers
   for (x = [t + gap_in + 6, t + gap_in + mod_l - 14])
